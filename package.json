@@ -4,7 +4,10 @@
   "description": "Agar.io clone game",
   "main": "app.py",
   "scripts": {
-    "test": "jest"
+    "test": "jest",
+    "test:coverage": "jest --coverage --coverageReporters=text-lcov",
+    "test:watch": "jest --watch",
+    "test:ci": "jest --ci --coverage --watchAll=false"
   },
   "devDependencies": {
     "@babel/core": "^7.23.2",
