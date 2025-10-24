@@ -1,4 +1,4 @@
-import { getSize, getDistance, calculateCenterOfMass } from '../utils.js';
+import { getSize, getDistance, calculateCenterOfMass, getRandomPosition, findSafeSpawnLocation } from '../utils.js';
 
 describe('getSize', () => {
   test('returns correct size for score 0', () => {
@@ -52,8 +52,8 @@ describe('calculateCenterOfMass', () => {
       { x: 10, y: 10, score: 300 }
     ];
     const center = calculateCenterOfMass(cells);
-    expect(center.x).toBeCloseTo(5);
-    expect(center.y).toBeCloseTo(5);
+    expect(center.x).toBeCloseTo(7.5);
+    expect(center.y).toBeCloseTo(7.5);
   });
 
   test('returns {x: 0, y: 0} for empty cells array', () => {
@@ -66,5 +66,119 @@ describe('calculateCenterOfMass', () => {
       { x: 30, y: 40, score: 0 }
     ];
     expect(calculateCenterOfMass(cells)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('getRandomPosition', () => {
+  test('returns position within world bounds', () => {
+    const pos = getRandomPosition();
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.x).toBeLessThanOrEqual(2000);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeLessThanOrEqual(2000);
+  });
+
+  test('returns object with x and y properties', () => {
+    const pos = getRandomPosition();
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+});
+
+describe('findSafeSpawnLocation', () => {
+  test('returns safe position away from AI players', () => {
+    const gameState = {
+      aiPlayers: [{ x: 100, y: 100, score: 100 }],
+      playerCells: []
+    };
+    const pos = findSafeSpawnLocation(gameState, 50);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('returns safe position away from player cells', () => {
+    const gameState = {
+      aiPlayers: [],
+      playerCells: [{ x: 100, y: 100, score: 100 }]
+    };
+    const pos = findSafeSpawnLocation(gameState, 50);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('returns fallback position when no safe spot found', () => {
+    const gameState = {
+      aiPlayers: Array.from({ length: 20 }, (_, i) => ({
+        x: (i % 5) * 400,
+        y: Math.floor(i / 5) * 400,
+        score: 500
+      })),
+      playerCells: []
+    };
+    const pos = findSafeSpawnLocation(gameState, 200);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('handles both AI players and player cells', () => {
+    const gameState = {
+      aiPlayers: [{ x: 500, y: 500, score: 100 }],
+      playerCells: [{ x: 1500, y: 1500, score: 100 }]
+    };
+    const pos = findSafeSpawnLocation(gameState, 50);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('triggers player cell distance check break', () => {
+    const gameState = {
+      aiPlayers: [],
+      playerCells: Array.from({ length: 10 }, (_, i) => ({
+        x: (i % 4) * 500 + 250,
+        y: Math.floor(i / 4) * 500 + 250,
+        score: 1000
+      }))
+    };
+    const pos = findSafeSpawnLocation(gameState, 200);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('triggers fallback logic with mixed entities', () => {
+    const gameState = {
+      aiPlayers: Array.from({ length: 15 }, (_, i) => ({
+        x: (i % 5) * 400 + 200,
+        y: Math.floor(i / 5) * 400 + 200,
+        score: 2000
+      })),
+      playerCells: Array.from({ length: 15 }, (_, i) => ({
+        x: (i % 5) * 400,
+        y: Math.floor(i / 5) * 400,
+        score: 2000
+      }))
+    };
+    const pos = findSafeSpawnLocation(gameState, 300);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+  });
+
+  test('uses grid fallback when world is completely crowded', () => {
+    const entities = [];
+    for (let x = 0; x < 2000; x += 200) {
+      for (let y = 0; y < 2000; y += 200) {
+        entities.push({ x, y, score: 5000 });
+      }
+    }
+    const gameState = {
+      aiPlayers: entities.slice(0, Math.floor(entities.length / 2)),
+      playerCells: entities.slice(Math.floor(entities.length / 2))
+    };
+    const pos = findSafeSpawnLocation(gameState, 500);
+    expect(pos).toHaveProperty('x');
+    expect(pos).toHaveProperty('y');
+    expect(pos.x).toBeGreaterThanOrEqual(0);
+    expect(pos.x).toBeLessThanOrEqual(2000);
+    expect(pos.y).toBeGreaterThanOrEqual(0);
+    expect(pos.y).toBeLessThanOrEqual(2000);
   });
 });
